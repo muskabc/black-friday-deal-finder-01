@@ -11,12 +11,23 @@ import { buildDossier } from "./vendor/makefun-frontend.ts";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync(outDir, { recursive: true });
-cpSync(join(root, "app"), join(outDir, "app"), { recursive: true });
-mkdirSync(join(outDir, "screenshots"), { recursive: true });
-if (existsSync(join(root, "screenshots"))) {
-  cpSync(join(root, "screenshots"), join(outDir, "screenshots"), { recursive: true });
+// Copy one deliverable folder across, creating its destination first. A missing
+// screenshots folder is tolerated (the dossier then simply lists none), but a
+// missing app/ is a broken entry and should fail loudly instead of handing in
+// an empty site.
+function handIn(folder: string, required: boolean): void {
+  const from = join(root, folder);
+  if (!existsSync(from)) {
+    if (required) throw new Error("entry folder missing: " + folder);
+    mkdirSync(join(outDir, folder), { recursive: true });
+    return;
+  }
+  cpSync(from, join(outDir, folder), { recursive: true });
 }
+
+mkdirSync(outDir, { recursive: true });
+handIn("app", true);
+handIn("screenshots", false);
 
 writeFileSync(
   join(outDir, "dossier.json"),
